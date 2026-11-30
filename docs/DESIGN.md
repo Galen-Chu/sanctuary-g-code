@@ -170,7 +170,9 @@ organism_seed）；`[[worlds]]` 逐世界記錄 name、file、seed、該檔 SHA-
 terrain 與 seasons 都不在能力集內——含它們的原型（highlands、meadow-seasons）
 走 TOML 會大聲報錯，而不是默默省略可通行性或季節語意；JSON 側：原型庫索引
 （`library.py`）帶齊 terrain/season 參數與系統組合，標本卡指紋帶
-`impassable_fraction_mean`。完整世界 JSON 隨 Phase 4 WebGPU 預覽到來。這讓
+`impassable_fraction_mean`。**完整世界 JSON 已隨 Phase 4 落地（2026-11-30，
+`preview.py`）**——實體＋場參數，瀏覽器以同源雜訊常數重算（`static/preview/
+math.js`；`scripts/test_preview_math.mjs` 逐位元釘死並進 CI）。這讓
 Unbodysoma 的鍵集擴充節奏不再擋住核心的新系統。
 
 ## 5. 測試策略
