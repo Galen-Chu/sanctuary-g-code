@@ -69,6 +69,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--json", action="store_true", help="with --fingerprint: emit the specimen card as JSON instead of text"
     )
+    parser.add_argument(
+        "--preview",
+        action="store_true",
+        help="emit the world as preview JSON (entities + field parameters) for the "
+        "WebGPU preview page instead of Unbodysoma TOML",
+    )
     args = parser.parse_args(argv)
 
     if args.list_presets:
@@ -110,6 +116,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.count == 1:
         world = generate(args.seed, preset)
+        if args.preview:
+            from .preview import world_preview
+
+            text = world_preview(world, preset)
+            if args.out == "-":
+                sys.stdout.write(text + "\n")
+            else:
+                _write(Path(args.out), text)
+                print(f"preview JSON -> {args.out} (open static/preview/index.html)", file=sys.stderr)
+            return 0
         text = scenario_toml(world, duration_h=args.hours, organism_seed=args.organism_seed)
         if args.out == "-":
             sys.stdout.write(text)

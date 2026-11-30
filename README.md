@@ -63,7 +63,10 @@ sanctuary --seed 1 --preset meadow --out world.toml
 sanctuary --seed 1 --preset meadow --count 3 --out runs/worlds   # population mode：3 世界＋manifest
 sanctuary --preset meadow --fingerprint               # 原型指紋：跨 100 種子的分布統計
 sanctuary --index                                    # 原型庫 JSON 索引（系統組合＋參數＋理論中心）
-python -m pytest                                     # 105 tests, 含 golden 決定論與 JS 血統比對
+sanctuary --seed 1 --preset highlands --preview world.json   # Phase 4：世界 JSON 給 WebGPU 預覽頁
+# 然後瀏覽器開 static/preview/index.html 載入 world.json（3D 高度場＋實體，拖曳環繞）
+node scripts/test_preview_math.mjs                   # 預覽頁 JS 場數學 vs Python 血統（CI 釘死）
+python -m pytest                                     # 113 tests, 含 golden 決定論與 JS 血統比對
 ```
 
 不裝也行：`PYTHONPATH=src python -m sanctuary …`（PowerShell：`$env:PYTHONPATH="src"`）。
@@ -89,6 +92,7 @@ python -m unbodysoma run <path-to>/world.toml --out runs/world_s1
 | `sanctuary/population.py` | 世界群模式：主種子派生 N 個世界＋`population.toml` 群級 provenance（`--count N`） |
 | `sanctuary/stats.py` | 統計指紋：跨種子分布指標＋理論校準帶（`--fingerprint`，DESIGN §5） |
 | `sanctuary/library.py` | 世界圖書館：原型庫 JSON 索引（`--index`）＋標本卡（`--fingerprint --json`） |
+| `sanctuary/preview.py` | 世界 JSON 轉接器（Phase 4）：實體＋場參數——瀏覽器以同源雜訊常數重算場（`--preview`） |
 | `sanctuary/toml_out.py` | Unbodysoma 情境檔轉接器（相容契約） |
 | `sanctuary/__main__.py` | CLI |
 
@@ -113,7 +117,7 @@ python -m unbodysoma run <path-to>/world.toml --out runs/world_s1
   - [x] 架構核心 v1（2026-11-18）：系統註冊表＋原型組合＋JSON 索引／標本卡＋轉接器能力宣告（DESIGN §3／§4，重組不改位元組）
   - [x] 策略庫（2026-11-18）：fixed／sweep／circadian／regional＋meadow 三變體入庫（DESIGN §3）
 - [x] **Phase 3（2026-11-27 完成）**：**地形場**（elevation 場＋可通行性硬約束影響植放；`terrain` 系統，id 1 如約保留）＋**資源季節動態**（全域正弦再生週期、一循環均值恰為 1.0；`seasons` 系統，id 7）——新原型 highlands／meadow-seasons 與 meadow 同資源計數（受控對照）；兩系統不在 TOML 能力集內（ADR-0010 待 Unbodysoma），索引與標本卡 JSON 帶齊新詞彙；決定論驗證：既有原型逐位元不變（golden 為證）、terrain/seasons 零 draw（DESIGN §3）
-- [ ] **Phase 4**：3D 密度場（高度場輸出）＋ WebGPU 預覽頁（abyssal-garden 血統的歸宿）
+- [x] **Phase 4（2026-11-30 完成，v0.4.0）**：**世界 JSON 轉接器**（`preview.py`：實體＋場參數——瀏覽器以血統驗證的同源雜訊常數重算場，種子首次真正跨語言共享；DESIGN §4「完整世界 JSON」兌現）＋**WebGPU 預覽頁**（`static/preview/`：3D 高度場＋不可通行岩層＋實體標記＋季節圖例＋軌道相機；abyssal-garden 血統的歸宿）＋`--preview` CLI＋`scripts/test_preview_math.mjs`（JS↔Python 逐位元，進 CI 的 preview-math job）
 - [ ] **Phase 5**：品質分層與基準（比照來源專案的自適應策略）
 
 **M1「N 個體 × M 世界」（已降位，2026-11-18）**：從 Phase 2 的組裝終點改為**拉動即用的消費者整合**——Unbodysoma `run_population` × 本專案 population mode 兩側基礎設施已就緒，需要行為層回饋時隨時組裝。世界詞彙的擴張不等待它。

@@ -226,8 +226,10 @@ vs circadian 恆 6 h）、目標選擇（regional 全同錨點）三者可區分
    terrain 系統以高度場 + 硬約束可通行性落地，v1 影響範圍限食物植放；
    水源／庇護所／危險區的可通行性互動 deferred。統計驗收帶來的新量測
    `impassable_fraction` 為 reported（fbm 超越質量無閉式理論），帶待理論精化。
-3. **WebGPU 預覽**（Phase 4）：輸出格式傾向 JSON（座標＋場參數），前端以
-   同源雜訊常數重算場來鋪渲染——種子真正跨語言共享的那一天。
+3. ~~**WebGPU 預覽**（Phase 4）~~ → **已落地（2026-11-30）**：`preview.py`
+   輸出世界 JSON（實體＋場參數，非採樣場——數百位元組）；`static/preview/`
+   的 WebGPU 頁面以 `math.js`（血統驗證、CI `preview-math` job 釘死逐位元）
+   重算場並渲染 3D 高度場。種子跨語言共享的承諾兌現。
 4. ~~**系統介面與原型 schema**~~ → **v1 已定案**（2026-11-18，見 §3 可組合
    系統）：`Generation`／`System{name, stream_id, apply, needs}`／正準序＋組合
    驗證；原型＝`Preset.systems` 組合宣告。隨新系統落地按需精化。

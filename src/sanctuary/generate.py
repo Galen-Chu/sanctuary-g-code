@@ -21,17 +21,25 @@ from .world import World
 
 Field = Callable[[float, float], float]
 
+# Field constants (Phase 4: the preview JSON ships these so the browser
+# recomputes the exact same fields — see preview.py / static/preview).
+FERTILITY_OFFSET = (3.7, 9.1)
+WETNESS_SCALE = 0.045
+WETNESS_OFFSET = (47.3, 21.9)
+
 
 def _fertility(preset: Preset) -> Field:
     def field(x: float, y: float) -> float:
-        return fbm2(x * preset.fertility_scale + 3.7, y * preset.fertility_scale + 9.1, 4)
+        return fbm2(
+            x * preset.fertility_scale + FERTILITY_OFFSET[0], y * preset.fertility_scale + FERTILITY_OFFSET[1], 4
+        )
 
     return field
 
 
 def _wetness() -> Field:
     def field(x: float, y: float) -> float:
-        return fbm2(x * 0.045 + 47.3, y * 0.045 + 21.9, 3)
+        return fbm2(x * WETNESS_SCALE + WETNESS_OFFSET[0], y * WETNESS_SCALE + WETNESS_OFFSET[1], 3)
 
     return field
 

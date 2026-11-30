@@ -129,12 +129,17 @@ def _schedule_patrols(gen: Generation) -> None:
     STRATEGIES[gen.preset.patrol_strategy](r, gen)
 
 
+# Phase 4: shipped in the preview JSON so the browser recomputes the exact
+# same elevation field (see preview.py / static/preview).
+ELEVATION_OFFSET = (113.7, 61.3)
+
+
 def _elevation_field(preset: Preset) -> Callable[[float, float], float]:
     """Elevation is a pure function of position (abyssal domain-offset
     convention: fresh offsets keep it independent of fertility and wetness)."""
 
     def elevation(x: float, y: float) -> float:
-        return fbm2(x * preset.terrain_scale + 113.7, y * preset.terrain_scale + 61.3, 4)
+        return fbm2(x * preset.terrain_scale + ELEVATION_OFFSET[0], y * preset.terrain_scale + ELEVATION_OFFSET[1], 4)
 
     return elevation
 
