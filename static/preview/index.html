@@ -139,26 +139,45 @@ function buildMesh(data, fields) {
   const n = GRID + 1;
   const positions = new Float32Array(n * n * 3);
   const colors = new Float32Array(n * n * 3);
+  const normals = new Float32Array(n * n * 3);
   const hScale = Math.max(W, H) * 0.16;
-  const flat = elev ? 0.0 : 0.22; // aseasonal flat worlds still get a gentle fertility swell
+  const flat = elev ? 0.0 : 0.22;
+  const sample = (i, j) => {
+    const x = (i / GRID) * W, y = (j / GRID) * H;
+    const f = fert(x, y), w = wet(x, y);
+    let h = 0;
+    if (elev) {
+      const e = elev(x, y);
+      const rock = threshold !== null && e >= threshold;
+      h = e * hScale + (rock ? hScale * 0.18 : 0);
+    } else {
+      h = (f - 0.5) * hScale * flat + w * hScale * 0.10;
+    }
+    return { x, y, h, f, w, elev: elev ? elev(x, y) : 0 };
+  };
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
-      const x = (i / GRID) * W, y = (j / GRID) * H;
-      const f = fert(x, y), w = wet(x, y);
-      let h = 0, r, g, b;
-      if (elev) {
-        const e = elev(x, y);
-        const rock = threshold !== null && e >= threshold;
-        h = e * hScale + (rock ? hScale * 0.18 : 0);
-        if (rock) { r = 0.42; g = 0.40; b = 0.38; }                    // impassable rock
-        else { r = 0.16 + f * 0.10; g = 0.30 + f * 0.42; b = 0.18 + w * 0.10; } // fertile green
-      } else {
-        h = (f - 0.5) * hScale * flat + w * hScale * 0.10;
-        r = 0.16 + f * 0.10; g = 0.30 + f * 0.42; b = 0.20 + w * 0.35;
-      }
+      const s = sample(i, j);
+      let r, g, b;
+      const rock = elev && threshold !== null && s.elev >= threshold;
+      if (rock) { r = 0.42; g = 0.40; b = 0.38; }
+      else { r = 0.16 + s.f * 0.10; g = 0.30 + s.f * 0.42; b = elev ? 0.18 + s.w * 0.10 : 0.20 + s.w * 0.35; }
       const o = (j * n + i) * 3;
-      positions[o] = x; positions[o + 1] = h; positions[o + 2] = y;
+      positions[o] = s.x; positions[o + 1] = s.h; positions[o + 2] = s.y;
       colors[o] = r; colors[o + 1] = g; colors[o + 2] = b;
+    }
+  }
+  // Phase 6: per-vertex normals via central differences — real 3D lighting
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const o = (j * n + i) * 3;
+      const l = sample(Math.max(0, i - 1), j).h;
+      const r = sample(Math.min(GRID, i + 1), j).h;
+      const u = sample(i, Math.max(0, j - 1)).h;
+      const d = sample(i, Math.min(GRID, j + 1)).h;
+      const nx = l - r, ny = 2 * (W / GRID), nz = u - d;
+      const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      normals[o] = nx / len; normals[o + 1] = ny / len; normals[o + 2] = nz / len;
     }
   }
   const indices = new Uint32Array(GRID * GRID * 6);
@@ -169,7 +188,7 @@ function buildMesh(data, fields) {
       indices[k++] = a; indices[k++] = c; indices[k++] = b2;
       indices[k++] = b2; indices[k++] = c; indices[k++] = d;
     }
-  return { positions, colors, indices };
+  return { positions, colors, normals, indices };
 }
 
 function entityInstances(data) {
@@ -180,25 +199,28 @@ function entityInstances(data) {
 }
 
 // ---------------------------------------------------------------- WebGPU render
+// Phase 6: terrain uses per-vertex normals (central differences in buildMesh)
+// for directional lighting; flat up-facing normals are replaced by true 3D.
 const SHADER = /* wgsl */`
 struct Uniforms { mvp: mat4x4f, light: vec4f };
 @group(0) @binding(0) var<uniform> u: Uniforms;
 
-struct VSIn { @location(0) p: vec3f, @location(1) c: vec3f };
+struct VSIn { @location(0) p: vec3f, @location(1) c: vec3f, @location(2) n: vec3f };
 struct VSOut { @builtin(position) pos: vec4f, @location(0) c: vec3f, @location(1) n: vec3f };
 
 @vertex fn vsTerrain(in: VSIn) -> VSOut {
   var out: VSOut;
   out.pos = u.mvp * vec4f(in.p, 1.0);
   out.c = in.c;
-  out.n = vec3f(0.0, 1.0, 0.0);
+  out.n = normalize(in.n);
   return out;
 }
 
 @fragment fn fsTerrain(in: VSOut) -> @location(0) vec4f {
   let l = normalize(u.light.xyz);
   let diff = max(dot(normalize(in.n), l), 0.0) * 0.55 + 0.45;
-  return vec4f(in.c * diff, 1.0);
+  let spec = pow(max(dot(reflect(-l, normalize(in.n)), vec3f(0.0, 1.0, 0.0)), 0.0), 32.0) * 0.3;
+  return vec4f(in.c * diff + vec3f(spec), 1.0);
 }
 
 struct MarkerIn {
@@ -274,29 +296,23 @@ async function render(data, fields) {
 
   const module = device.createShaderModule({ code: SHADER });
   const ubo = device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  const pipelineTerrain = device.createRenderPipeline({
-    layout: "auto",
-    vertex: { module, entryPoint: "vsTerrain", buffers: [{
-      arrayStride: 12, attributes: [
-        { shaderLocation: 0, offset: 0, format: "float32x3" },
-        { shaderLocation: 1, offset: 0, format: "float32x3" }, // separate buffers: same stride trick won't work
-      ],
-    }] },
-    fragment: { module, entryPoint: "fsTerrain", targets: [{ format }] },
-    primitive: { topology: "triangle-list", cullMode: "back" },
-  });
-  // Interleave positions+colors instead (simpler than two bindings):
-  const interleaved = new Float32Array(mesh.positions.length / 3 * 6);
+
+  // Phase 6: interleaved pos+color+normal (9 floats = 36 bytes per vertex)
+  const interleaved = new Float32Array(mesh.positions.length / 3 * 9);
   for (let v = 0; v < mesh.positions.length / 3; v++)
-    interleaved.set([mesh.positions[v*3], mesh.positions[v*3+1], mesh.positions[v*3+2],
-                     mesh.colors[v*3], mesh.colors[v*3+1], mesh.colors[v*3+2]], v * 6);
+    interleaved.set([
+      mesh.positions[v*3], mesh.positions[v*3+1], mesh.positions[v*3+2],
+      mesh.colors[v*3], mesh.colors[v*3+1], mesh.colors[v*3+2],
+      mesh.normals[v*3], mesh.normals[v*3+1], mesh.normals[v*3+2],
+    ], v * 9);
   const vboT = mkBuf(interleaved, GPUBufferUsage.VERTEX);
   const pipelineT = device.createRenderPipeline({
     layout: "auto",
     vertex: { module, entryPoint: "vsTerrain", buffers: [{
-      arrayStride: 24, attributes: [
-        { shaderLocation: 0, offset: 0, format: "float32x3" },
+      arrayStride: 36, attributes: [
+        { shaderLocation: 0, offset: 0,  format: "float32x3" },
         { shaderLocation: 1, offset: 12, format: "float32x3" },
+        { shaderLocation: 2, offset: 24, format: "float32x3" },
       ],
     }] },
     fragment: { module, entryPoint: "fsTerrain", targets: [{ format }] },
