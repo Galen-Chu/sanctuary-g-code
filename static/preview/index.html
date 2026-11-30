@@ -27,6 +27,12 @@
          border-radius: 8px; padding: 10px 14px; display: none; font-size: 13px; }
   #loading { position: fixed; bottom: 12px; left: 12px; color: var(--muted); font-size: 12px;
              font-family: ui-monospace, monospace; }
+  #quality { position: fixed; bottom: 12px; right: 12px; background: rgba(13,17,23,.82);
+             border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+             font-size: 12px; display: none; }
+  #quality select { background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+                    border-radius: 4px; font: inherit; padding: 2px 6px; }
+  #fps { color: var(--muted); font-family: ui-monospace, monospace; margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -45,6 +51,14 @@
 <div id="hud" hidden></div>
 <div id="legend" hidden></div>
 <div id="loading" hidden>computing fields…</div>
+<div id="quality">
+  <label>品質 <select id="q-sel">
+    <option value="0">Draft 草稿 (80)</option>
+    <option value="1" selected>Standard 標準 (168)</option>
+    <option value="2">Fine 精細 (260)</option>
+  </select></label>
+  <span id="fps"></span>
+</div>
 <div id="err"></div>
 
 <script src="math.js"></script>
@@ -98,7 +112,24 @@ const src = new URLSearchParams(location.search).get("src");
 if (src) fetch(src).then((r) => r.text()).then(loadWorld).catch((e) => showError("fetch failed: " + e.message));
 
 // ---------------------------------------------------------------- fields → mesh
-const GRID = 168; // cells per side; vertices (GRID+1)^2
+// Phase 5 quality tiers: adaptive grid resolution + device-memory caps
+// (ported from abyssal-garden's adaptive strategy; the preview picks a
+// tier from the adapter's maxBufferSize and the user can override).
+const QUALITY_TIERS = [
+  { label: "Draft 草稿", grid: 80,  markers: true  },
+  { label: "Standard 標準", grid: 168, markers: true  },
+  { label: "Fine 精細", grid: 260, markers: true  },
+];
+let GRID = QUALITY_TIERS[1].grid; // default: Standard
+
+function pickQualityTier(adapter) {
+  if (!adapter) return 1;
+  // Max buffer size is a decent proxy for GPU capability
+  const MB = 1024 * 1024 * 1024;
+  if (adapter.limits?.maxBufferSize >= 4 * MB || adapter.limits?.maxStorageBufferBindingSize >= 1024 * MB) return 2;
+  if (adapter.limits?.maxBufferSize >= 1 * MB) return 1;
+  return 0;
+}
 
 function buildMesh(data, fields) {
   const { width: W, height: H } = data.world;
@@ -201,6 +232,12 @@ async function render(data, fields) {
   if (!navigator.gpu) { showError("此瀏覽器不支援 WebGPU（需要 Chrome/Edge 113+）"); $("loading").hidden = true; return; }
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) { showError("無 WebGPU adapter"); return; }
+  // Phase 5: pick the quality tier from adapter capability (URL ?q= overrides)
+  let tier = pickQualityTier(adapter);
+  const qOverride = new URLSearchParams(location.search).get("q");
+  if (qOverride !== null && !isNaN(Number(qOverride))) tier = Math.max(0, Math.min(2, Number(qOverride)));
+  GRID = QUALITY_TIERS[tier].grid;
+  let frameCount = 0, lastFps = performance.now();
   const device = await adapter.requestDevice();
   const canvas = $("cv");
   const ctx = canvas.getContext("webgpu");
@@ -346,9 +383,27 @@ async function render(data, fields) {
     }
     pass.end();
     device.queue.submit([enc.finish()]);
+
+    // Phase 5: FPS counter (1-second buckets)
+    frameCount++;
+    const now = performance.now();
+    if (now - lastFps >= 1000) {
+      $("fps").textContent = `${frameCount} fps · ${GRID}²`;
+      frameCount = 0; lastFps = now;
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+
+  // Phase 5: quality selector UI (re-renders with the new grid)
+  const qSel = $("q-sel");
+  qSel.value = String(tier);
+  $("quality").style.display = "block";
+  qSel.onchange = () => {
+    const url = new URL(location);
+    url.searchParams.set("q", qSel.value);
+    location.href = url;  // reload with the new tier (simple + deterministic)
+  };
 }
 </script>
 </body>

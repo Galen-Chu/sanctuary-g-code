@@ -11,7 +11,7 @@ from .generate import generate
 from .presets import PRESETS, Preset
 from .world import FoodPatch, Hazard, Shelter, WaterSource, World
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "PRESETS",

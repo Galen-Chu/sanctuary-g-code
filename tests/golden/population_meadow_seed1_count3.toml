@@ -3,7 +3,7 @@
 
 [population]
 generator = "sanctuary-g-code"
-version = "0.4.0"
+version = "0.5.0"
 preset = "meadow@1"
 seed = 1
 count = 3
@@ -13,16 +13,16 @@ duration_h = 72
 name = "meadow_s1"
 file = "meadow_s1.toml"
 seed = 1
-sha256 = "072c0704d751f1c5d97781323a78f2d0355dd9842443f3596d50ac8fca8cefab"
+sha256 = "a1944bdacd5e35bc29a98f186fba303cd2ea786f9cfd91397c9051fd58283beb"
 
 [[worlds]]
 name = "meadow_s2"
 file = "meadow_s2.toml"
 seed = 2
-sha256 = "3e18b843203d1fb7198540e328fa070369e2f2744d8dc300def3a565a3692419"
+sha256 = "7c4ef735653ce2aefefd492823145db5847b4e8184c69aba02b7b5cf72e8862e"
 
 [[worlds]]
 name = "meadow_s3"
 file = "meadow_s3.toml"
 seed = 3
-sha256 = "760981fb57efb74e01bc4b9951e7db2f8ece7fee2d627e75d582423ee149c364"
+sha256 = "49fe8da1b6ff4199588d2e4de319f032453a942a387d64e1840184ec475c7bbf"

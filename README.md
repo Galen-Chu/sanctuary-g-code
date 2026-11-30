@@ -118,7 +118,7 @@ python -m unbodysoma run <path-to>/world.toml --out runs/world_s1
   - [x] 策略庫（2026-11-18）：fixed／sweep／circadian／regional＋meadow 三變體入庫（DESIGN §3）
 - [x] **Phase 3（2026-11-27 完成）**：**地形場**（elevation 場＋可通行性硬約束影響植放；`terrain` 系統，id 1 如約保留）＋**資源季節動態**（全域正弦再生週期、一循環均值恰為 1.0；`seasons` 系統，id 7）——新原型 highlands／meadow-seasons 與 meadow 同資源計數（受控對照）；兩系統不在 TOML 能力集內（ADR-0010 待 Unbodysoma），索引與標本卡 JSON 帶齊新詞彙；決定論驗證：既有原型逐位元不變（golden 為證）、terrain/seasons 零 draw（DESIGN §3）
 - [x] **Phase 4（2026-11-30 完成，v0.4.0）**：**世界 JSON 轉接器**（`preview.py`：實體＋場參數——瀏覽器以血統驗證的同源雜訊常數重算場，種子首次真正跨語言共享；DESIGN §4「完整世界 JSON」兌現）＋**WebGPU 預覽頁**（`static/preview/`：3D 高度場＋不可通行岩層＋實體標記＋季節圖例＋軌道相機；abyssal-garden 血統的歸宿）＋`--preview` CLI＋`scripts/test_preview_math.mjs`（JS↔Python 逐位元，進 CI 的 preview-math job）
-- [ ] **Phase 5**：品質分層與基準（比照來源專案的自適應策略）
+- [x] **Phase 5（2026-11-30 完成，v0.5.0）**：**品質分層與基準**——三檔預覽品質（Draft 80²／Standard 168²／Fine 260²），依 WebGPU adapter 的 `maxBufferSize` 自動選檔（URL `?q=0|1|2` 可覆寫）；右下品質選擇器＋FPS 反饋（每秒刷新、顯示當前網格密度）；6 個新測試釘住層級定義、適配器啟發式、URL 覆寫、FPS 計數器與零依賴不變式——比照 abyssal-garden 的自適應策略（BACKLOG 的原始定義）
 
 **M1「N 個體 × M 世界」（已降位，2026-11-18）**：從 Phase 2 的組裝終點改為**拉動即用的消費者整合**——Unbodysoma `run_population` × 本專案 population mode 兩側基礎設施已就緒，需要行為層回饋時隨時組裝。世界詞彙的擴張不等待它。
 
